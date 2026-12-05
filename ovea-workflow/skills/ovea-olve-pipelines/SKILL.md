@@ -75,7 +75,8 @@ The web UI is at each URL.
    runs' attempts of the same step are both waiting does the newer win (the older run is then
    `Superseded`). Still batch related commits rather than pushing one by one.
 6. **Confirm before prod-affecting actions** (`pl trigger` with a prod input, `pl run continue`
-   to promote, `pl step unblock`, `pl pipeline switch`, deleting secrets or pipelines) unless the
+   to promote, `pl step unblock`, `pl pipeline switch`, `pl pipeline disable|enable`, deleting
+   secrets or pipelines) unless the
    user asked for exactly that.
 7. **Changing a pipeline** = edit `.pipelines/` and push; the shape is git-owned (no API changes
    it). Before pushing: `pl dev describe` (and `pl dev validate`) in the repo; `pl dev` needs Bun and
@@ -108,7 +109,7 @@ The web UI is at each URL.
 ## Reading state
 
 ```sh
-pl pipeline list                               # health, last run, active version, blocked steps
+pl pipeline list                               # health (Disabled: why, by whom, until when), last run, active version, blocked steps
 pl run list "<pipeline>"                       # newest first
 pl run get "<pipeline>#<run>"                  # stages, each step's status and reason
 pl step logs "<pipeline>#<run>/<step>"         # the real error; --follow while running
@@ -181,6 +182,16 @@ gate, so don't wait on it to merge. A preview whose teardown keeps failing shows
   don't unblock a step someone else blocked without asking. ("Gate" means a step that decides
   whether a run goes on: tests, visual regression.) Never add a manual promotion or approval step
   to a pipeline: pushes flow on their own.
+- **Disabled pipelines** (status `Disabled` in `pl pipeline list` / `pl pipeline health`): no new
+  runs start. Pushes, poll and webhook triggers are skipped and never replayed; `pl trigger`,
+  `pl run rerun`, `pl step rerun` and `pl run continue` are refused with the reason. Runs in progress
+  finish; reconcile and pull request CI carry on. `pl pipeline disable "<pipeline>" --reason "<why>"
+  [--until 30d|<date>]` (the reason is required; `--until` enables it by itself),
+  `pl pipeline enable "<pipeline>" [--push]` (`--push` also runs the branch head; nothing skipped is
+  replayed otherwise), `pl pipeline disable-history "<pipeline>"` (who, when, why). Disable or enable
+  only when the user asks, and don't enable a pipeline someone else disabled to get a run through;
+  report the reason instead. A push to a disabled pipeline starts no run, so `pl wait push` would wait
+  until its timeout: check `pl pipeline health` first.
 - **Secrets**: `pl secret list "<pipeline>"`; set values from stdin or `--from-env` (never put a
   value on the command line or in output). Deleting a secret the config references needs `--force`
   and holds new runs until it's set again; confirm first. When the value is a token with a known
