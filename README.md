@@ -27,6 +27,11 @@ Personal workflow / process skills:
 - **ovea-regression** — the agent playbook for [Olve.Regression](https://github.com/OliverVea/Olve.Regression):
   the `reg` CLI, preview runs to check a UI change against the baselines, waiting for a review
   without reviewing for the owner, and the one-step pipeline gate. Keep it in step with VR.
+- **ovea-olve-template-api** — the agent playbook for [Olve.Template.Api](https://github.com/OliverVea/Olve.Template.Api),
+  the `olve-api` `dotnet new` template for spec-first .NET services: what a service starts with,
+  starting one (`dotnet new olve-api`, its own `UserSecretsId`, the `tools/check.sh --full` gate), where
+  its docs live, and a reference of patterns proven in the template and in production. Keep it in step
+  with Olve.Template.Api.
 - **ovea-ui-mocks** — the mock-first workflow for web UI changes: a standalone HTML mock with fake
   data, approved before the UI is built to match it and approved again, then deleted. Changes to an
   approved screen are specimen pages; the mock is the implementation's scope.
