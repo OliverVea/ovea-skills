@@ -43,7 +43,8 @@ The review UI is at each URL; a run's review is `<url>/runs/<id>`.
    `reg update`.
 2. **The user logs in, not you.** Check `reg profile list`; if the profile isn't logged in, ask the user
    to run `! reg login --device` (beta: `! reg login --device --profile beta --api-url https://reg-beta.ovea.pro`).
-   Never handle tokens.
+   An instance on the central Dex (`https://auth.ovea.pro/dex`) signs in through the shared `olve login`
+   instead, which `reg login` says; ask for `! olve login --device` then. Never handle tokens.
 3. **Never review for the owner.** Don't run `reg review approve|reject|approve-all|finish` unless the
    user tells you the decision for that run. Report the review link and what changed instead.
 4. **Check a UI change with a preview** before pushing it, when the repo produces screenshots: run its
