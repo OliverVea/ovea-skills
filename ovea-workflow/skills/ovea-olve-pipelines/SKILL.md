@@ -39,7 +39,9 @@ The web UI is at each URL.
    irm https://pipelines-private.ovea.pro/install.ps1 | iex             # Windows
    pl --version && pl profile list                                         # then rule 2 if not logged in
    ```
-   It replaces `~/.local/bin/pl`.
+   It replaces `~/.local/bin/pl`. A `pl` that has `pl update` updates itself (and the `olve` beside
+   it) from its profile's instance instead; `olve update --all` updates every Olve CLI on the machine
+   (pl, reg, wkvm), one line each.
 2. **The user logs in, not you.** Login is interactive OIDC against the instance's own Dex
    (`<instance>/dex`, which sends the user on to GitHub; only allow-listed accounts get in): a
    browser flow by default, or with `--device` a device flow that prints a URL (and QR code) to

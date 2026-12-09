@@ -40,7 +40,7 @@ The review UI is at each URL; a run's review is `<url>/runs/<id>`.
 1. **Use the `reg` CLI**, not curl or the API. `reg --help`, `reg <command> --help`, `--json` for machine
    output. If `reg` is missing or old, install the build the instance serves:
    `curl -fsSL https://reg-private.ovea.pro/install.sh | sh` (Windows: `irm …/install.ps1 | iex`), or
-   `reg update`.
+   `reg update` (which also updates the `olve` beside it; `olve update --all` updates every Olve CLI).
 2. **The user logs in, not you.** Check `reg profile list`; if the profile isn't logged in, ask the user
    to run `! reg login --device` (beta: `! reg login --device --profile beta --api-url https://reg-beta.ovea.pro`).
    An instance on the central Dex (`https://auth.ovea.pro/dex`) signs in through the shared `olve login`
