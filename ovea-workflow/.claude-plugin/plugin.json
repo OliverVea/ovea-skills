@@ -1,7 +1,7 @@
 {
   "name": "ovea-workflow",
   "description": "Personal workflow skills: how work flows, handoffs, PR watching, UI mocks, and agent playbooks for Olve.Pipelines, Olve.Regression and the Olve.Template.Api service template",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "author": {
     "name": "Oliver Vea"
   },

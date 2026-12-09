@@ -41,7 +41,7 @@ The web UI is at each URL.
    ```
    It replaces `~/.local/bin/pl`. A `pl` that has `pl update` updates itself (and the `olve` beside
    it) from its profile's instance instead; `olve update --all` updates every Olve CLI on the machine
-   (pl, reg, wkvm), one line each.
+   (pl, vr, wkvm), one line each.
 2. **The user logs in, not you.** Login is interactive OIDC against the instance's own Dex
    (`<instance>/dex`, which sends the user on to GitHub; only allow-listed accounts get in): a
    browser flow by default, or with `--device` a device flow that prints a URL (and QR code) to
@@ -53,9 +53,9 @@ The web UI is at each URL.
    `! pl login --device --profile beta --api-url https://pipelines-beta.ovea.pro`.
    A profile that logged in before remembers its instance and flow: `! pl login --profile beta`.
    Tokens refresh themselves; expect to ask again only when a refresh fails.
-   An instance on the central Dex (`https://auth.ovea.pro/dex`) has no `pl login` of its own: `pl login`
-   records it and says to run `olve login` (the shared sign-in of the Olve CLIs, installed beside `pl`).
-   Ask the user for `! olve login --device` then; `olve status` shows what it covers.
+   An instance on the central Dex (`https://auth.ovea.pro/dex`) signs in through the shared Olve session
+   (`olve`, installed beside `pl`): `pl login` records it and, when the session doesn't cover it yet,
+   signs in itself, so `! pl login --device` is still all the user runs; `olve status` shows what it covers.
 3. **Pick the instance with a profile.** `--profile <name>` goes **after** the command
    (`pl pipeline list --profile beta`), or set `PIPELINES_PROFILE` for a shell. No flag means
    `default`. Don't edit `~/.pl`.

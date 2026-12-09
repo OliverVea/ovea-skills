@@ -25,7 +25,7 @@ Personal workflow / process skills:
   safely. Points to the instance's `/docs` for reference. Keep it in step with Olve.Pipelines:
   update it whenever a change there alters how an agent should use it.
 - **ovea-regression** — the agent playbook for [Olve.Regression](https://github.com/OliverVea/Olve.Regression):
-  the `reg` CLI, preview runs to check a UI change against the baselines, waiting for a review
+  the `vr` CLI, preview runs to check a UI change against the baselines, waiting for a review
   without reviewing for the owner, and the one-step pipeline gate. Keep it in step with VR.
 - **ovea-olve-template-api** — the agent playbook for [Olve.Template.Api](https://github.com/OliverVea/Olve.Template.Api),
   the `olve-api` `dotnet new` template for spec-first .NET services: what a service starts with,

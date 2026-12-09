@@ -30,7 +30,7 @@ export default pipeline({ name: "Game", description: "Build, test, visual review
   .stage(build).stage(test).stage(visualReview).stage(publish);
 T
   cat > .pipelines/steps/visual-review.ts <<'T'
-// Submits the test step's screenshots to Olve.Regression from its preflight (reg submit
+// Submits the test step's screenshots to Olve.Regression from its preflight (vr submit
 // --pipeline --supersede) and waits for the verdict; a rejection fails the step.
 export { visualReview } from "./visual-review-impl";
 T
