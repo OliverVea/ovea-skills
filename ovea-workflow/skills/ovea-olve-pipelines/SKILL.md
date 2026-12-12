@@ -96,7 +96,11 @@ The web UI is at each URL.
    that submits the work with `ctx.inputUrl(step, "<input>")` and `ctx.link`s it (SDK
    2.0.0-beta.35 or later); or `link: { input, path, label }` on the external input to link a value
    one of the step's inputs already holds (2.0.0-beta.33). See `/docs/pipeline-reference.md`
-   (external inputs). After pushing, `pl wait reconcile` the commit; a failed reconcile
+   (external inputs). Name the stages you deploy from: `.stage({ systemName: 'beta', displayName:
+   'Beta' }, deployBeta, smokeBeta)` (the plain `.stage(a, b)` form stays). `systemName` is a slug,
+   unique in the pipeline except across the cases of one `select` (each beta target's stage can be
+   `beta`); `displayName` is for people. `pl` and the UI show them (`Beta (beta)`); an instance
+   older than stage names rejects the fields at reconcile. After pushing, `pl wait reconcile` the commit; a failed reconcile
    holds all runs of the pipeline until fixed, and shows in `pl binding status <pipeline>`.
    Reconcile checks the pipeline with the server code the instance is running, so a pipeline can't
    use an SDK feature that needs a newer server than the instance has. For Olve.Pipelines itself:
@@ -116,7 +120,9 @@ The web UI is at each URL.
 ```sh
 pl pipeline list                               # health (Disabled: why, by whom, until when), last run, active version, blocked steps
 pl run list "<pipeline>"                       # newest first
-pl run get "<pipeline>#<run>"                  # stages, each step's status and reason
+pl run get "<pipeline>#<run>"                  # stages (named ones as `stage 5 · Beta (beta)`), each step's status and reason
+pl env list [--pipeline "<pipeline>"]          # what each environment runs now: its stage, deploy step, run, version, commit, images
+pl env history "<pipeline>" <env> [--limit n]  # the environment's deployments, newest first
 pl step logs "<pipeline>#<run>/<step>"         # the real error; --follow while running
 pl step output "<pipeline>#<run>/<step>"       # typed output; pl step files / pl step file
 pl binding status "<pipeline>"                 # reconcile result, problems, warnings
@@ -171,7 +177,8 @@ gate, so don't wait on it to merge. A preview whose teardown keeps failing shows
 - **Deploy** = push to the bound branch (rule 5), or `pl trigger "<pipeline>" --field k=v`.
 - **Promote / change input of a finished run**: `pl run continue "<pipeline>#<run>" --field
   deployTo=prod` keeps completed stages and runs the rest.
-- **Retry a step**: `pl step rerun "<pipeline>#<run>/<step>" --continue`.
+- **Retry a step**: `pl step rerun "<pipeline>#<run>/<step>"`. In a failed or cancelled run the
+  run continues downstream of the step on its own; in a succeeded run only the step reruns.
 - **Debug a failed step locally**: `pl dev run <step> --from "<pipeline>#<run>"` in the repo runs the
   step from your source on that run's input, upstream outputs (files fetched on use) and config;
   edit the handler and run it again until it passes, then push. Secrets come from your environment
