@@ -99,8 +99,12 @@ The web UI is at each URL.
    (external inputs). Name the stages you deploy from: `.stage({ systemName: 'beta', displayName:
    'Beta' }, deployBeta, smokeBeta)` (the plain `.stage(a, b)` form stays). `systemName` is a slug,
    unique in the pipeline except across the cases of one `select` (each beta target's stage can be
-   `beta`); `displayName` is for people. `pl` and the UI show them (`Beta (beta)`); an instance
-   older than stage names rejects the fields at reconcile. After pushing, `pl wait reconcile` the commit; a failed reconcile
+   `beta`); `displayName` is for people. `pl` and the UI show them (`Beta (beta)`); they need SDK
+   2.0.0-beta.63 or later, and an instance older than stage names rejects the fields at reconcile.
+   A deploy step declares the environment it deploys to with `env: "<name>"` (also on the library
+   deploys: `steps.helmDeployOverSsh({ …, env: "prod" })`); each attempt is then recorded for
+   `pl env`. It needs SDK 2.0.0-beta.62 or later: an older SDK drops `env` without a warning, and
+   the step records nothing. After pushing, `pl wait reconcile` the commit; a failed reconcile
    holds all runs of the pipeline until fixed, and shows in `pl binding status <pipeline>`.
    Reconcile checks the pipeline with the server code the instance is running, so a pipeline can't
    use an SDK feature that needs a newer server than the instance has. For Olve.Pipelines itself:
@@ -121,8 +125,8 @@ The web UI is at each URL.
 pl pipeline list                               # health (Disabled: why, by whom, until when), last run, active version, blocked steps
 pl run list "<pipeline>"                       # newest first
 pl run get "<pipeline>#<run>"                  # stages (named ones as `stage 5 · Beta (beta)`), each step's status and reason
-pl env list [--pipeline "<pipeline>"]          # what each environment runs now: its stage, deploy step, run, version, commit, images
-pl env history "<pipeline>" <env> [--limit n]  # the environment's deployments, newest first
+pl env list [--pipeline "<pipeline>"]          # what each environment runs now (stage, deploy step, run, version, commit, images), STATE ok|deploying|unknown, ATTEMPTED a newer attempt that did not succeed
+pl env history "<pipeline>" <env> [--limit n] [--offset n] [--all] [--full]   # the environment's deploy attempts, newest first, with their OUTCOME; 20 a page, the footer names the next --offset, --all reads every page
 pl step logs "<pipeline>#<run>/<step>"         # the real error; --follow while running
 pl step output "<pipeline>#<run>/<step>"       # typed output; pl step files / pl step file
 pl binding status "<pipeline>"                 # reconcile result, problems, warnings
@@ -132,6 +136,9 @@ pl run critical-path "<pipeline>" [--since-version V | --from N --to M] [--step 
 
 Add `--json` for machine-readable output. A step shown as `excluded` wasn't part of that run (its
 `when` didn't match); `skipped` means it was skipped (handler or a missing input).
+`pl env list|history --json` leave out each record's input and output (they can be hundreds of KB);
+add `--full` when you need them, e.g. the image digests or source tree a deploy used. Reading
+history page by page, dedupe by `id`: a deploy that starts in between shifts later pages by one.
 
 A **matrix step** runs once per cell (one combination of its axes); `pl run get` lists the cells
 under it. A cell's address is the step with its values: `"<pipeline>#<run>/<step>[os=linux,arch=x64]"`.
