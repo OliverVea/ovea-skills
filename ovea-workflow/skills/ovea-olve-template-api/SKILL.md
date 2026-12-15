@@ -31,7 +31,7 @@ starts a service or works in one.
 | Contract | TypeSpec in `src/spec/`, one `.tsp` per area. `dotnet build` compiles it (with bun) into the gitignored `artifacts/`: the C# surface from `@olivervea/typespec-csharp` on the `Olve.TypeSpec` runtime (records, response unions, an `I<Group><Op>Handler` per operation, routes, the JSON context), `openapi.json` and the Hey API client. Nothing generated is committed. | `CONTRIBUTING.md` "The contract"; skill `olve-typespec` |
 | Errors | Olve.Results. Expected failures are declared responses of the operation, a `Problem[]` body (`src/spec/errors.tsp`), never exceptions. | skill `olve-results` |
 | State | Domain records keyed by `Id<T>` in an `EntityStore<T>` (Olve.Utilities). `Storage:Mode` is `Ephemeral` (in memory, the default) or `Persistent` (JSON snapshots in `Storage:Directory`), behind the `ISnapshotStore` seam in `Stores/`. | `CONTRIBUTING.md` "Persistence" |
-| Worked example | `Messages`: CRUD with page pagination, one handler class per operation, a validator, a welcome message seeded on startup. | `src/backend/<Service>/Messages/` |
+| Worked example | `Messages`: CRUD with a `@paged` list (`offset`/`limit`, `Slice<Message>`, oldest first by `createdAt`, ties by id), one handler class per operation, a validator, a welcome message seeded on startup. | `src/backend/<Service>/Messages/` |
 | Auth | Every endpoint needs a JWT unless `MapApi` opens it. Deployed: a bundled Dex under `/dex` (GitHub upstream), an allowlist (`Auth:Allow:*`), machine tokens (`Auth:Tokens:<name>`). `Auth:SigningKey` for dev and tests. | `CONTRIBUTING.md` "Configuration" |
 | Runtime | Native AOT, a chiseled image, JSON logs on stdout, OTLP export off until configured. Real time only from an injected `TimeProvider`. | `docs/STANDARDS.md` |
 | SPA | `src/frontend/`: vanilla Web Components and TypeScript (Vite, bun) on the generated client, OIDC + PKCE login, served same-origin by the API. An installable PWA unless generated with `--pwa false`. | `src/frontend/README.md` |
@@ -81,6 +81,12 @@ Needs the .NET SDK that `global.json` pins and [bun](https://bun.sh).
   owner's approval of the spec alone** before the code behind it is built.
 - **An API change** is a `.tsp` change plus the `[OperationHandler]` class behind each operation; a
   missing handler fails the build. Its client and frontend support land with it.
+- **Lists are paged by default.** `tspconfig.yaml` turns on the `olve` lint ruleset
+  (`@olivervea/typespec-csharp/olve`): a `GET` that returns a list is `@paged` (`Slice<T>`, a declared
+  400) or says why not with `@unpaged("<reason>")`. The handler orders by a field that never changes,
+  ties by id, then `.Paginate(request.Pagination)`; a client that needs every item uses `pageAll` from
+  `@olivervea/typespec-csharp/paging`. Turning an existing array response into a `Slice` changes the wire
+  shape: ask the owner. Skill `olve-typespec`.
 - **UI work** starts with a mock the owner approves: load `ovea-ui-mocks`.
 - **The pipeline:** load `ovea-olve-pipelines` before changing `.pipelines/` or running `pl`.
 - **The gate is `tools/check.sh --full`**, what the pipeline's test step runs: the contract, formatting,

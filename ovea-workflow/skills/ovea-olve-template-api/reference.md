@@ -17,10 +17,19 @@ their `main` (`OliverVea/Olve.Pipelines`, `OliverVea/Olve.Regression`).
   state goes in a validator, returning a `Result`, that the handler calls first. Source:
   `docs/STANDARDS.md`; `src/spec/messages.tsp`, `MessageRequestValidator` in `Messages/MessageHandlers.cs`.
 - **A domain record apart from the wire type.** The store holds a domain record
-  (`Message(Id<Message> Id, string Text) : IHasId<Id<Message>>`); handlers map it to the generated
+  (`Message(Id<Message> Id, string Text, DateTimeOffset CreatedAt) : IHasId<Id<Message>>`); handlers map it to the generated
   contract type with a `ToContract()` extension, and turn the contract's `Guid` back into an `Id<T>`.
   Source: `Messages/Message.cs`, `MessageMapping` in `Messages/MessageHandlers.cs`; Olve.Regression
   `src/backend/Olve.Regression/Runs/RunMapping.cs`.
+- **Paged lists over a stable order.** A list operation is `@paged(#{ defaultLimit, maxLimit })` and
+  answers `Slice<T> | BadRequest`; the contract's lint ruleset warns on a `GET` list that is neither
+  `@paged` nor `@unpaged("<reason>")`. The handler is one expression over the store:
+  `store.List().OrderBy(m => m.CreatedAt).ThenBy(m => m.Id.Value.Value).Paginate(request.Pagination).Map(m => m.ToContract())`.
+  The order is over fields that never change (a creation time from the injected `TimeProvider`, then
+  the id), so pages don't skip or repeat items while the list changes; random `Id<T>` GUIDs alone give a
+  stable order that isn't by age. A bad `offset` or `limit` is the runtime's 400. Source:
+  `docs/STANDARDS.md` "API behaviour", `CONTRIBUTING.md` "The contract"; `src/spec/messages.tsp`,
+  `ListMessagesHandler` in `Messages/MessageHandlers.cs`; skill `olve-typespec`.
 - **Anonymous by exception.** The fallback policy requires a token on every endpoint; `MapApi` in
   `Configuration/ApiConfiguration.cs` opens one with `.AllowAnonymous()`, with a comment saying why when
   it isn't obvious. Source: `docs/STANDARDS.md`.
