@@ -101,10 +101,8 @@ The web UI is at each URL.
    unique in the pipeline except across the cases of one `select` (each beta target's stage can be
    `beta`); `displayName` is for people. `pl` and the UI show them (`Beta (beta)`); they need SDK
    2.0.0-beta.63 or later, and an instance older than stage names rejects the fields at reconcile.
-   A deploy step declares the environment it deploys to with `env: "<name>"` (also on the library
-   deploys: `steps.helmDeployOverSsh({ …, env: "prod" })`); each attempt is then recorded for
-   `pl env`. It needs SDK 2.0.0-beta.62 or later: an older SDK drops `env` without a warning, and
-   the step records nothing. After pushing, `pl wait reconcile` the commit; a failed reconcile
+   Steps have no `env` (removed in 2026-12: rollback reads run history alone); delete one where you
+   find it. After pushing, `pl wait reconcile` the commit; a failed reconcile
    holds all runs of the pipeline until fixed, and shows in `pl binding status <pipeline>`.
    Reconcile checks the pipeline with the server code the instance is running, so a pipeline can't
    use an SDK feature that needs a newer server than the instance has. For Olve.Pipelines itself:
@@ -125,8 +123,7 @@ The web UI is at each URL.
 pl pipeline list                               # health (Disabled: why, by whom, until when), last run, active version, blocked steps
 pl run list "<pipeline>"                       # newest first
 pl run get "<pipeline>#<run>"                  # stages (named ones as `stage 5 · Beta (beta)`), each step's status and reason
-pl env list [--pipeline "<pipeline>"]          # what each environment runs now (stage, deploy step, run, version, commit, images), STATE ok|deploying|unknown, ATTEMPTED a newer attempt that did not succeed
-pl env history "<pipeline>" <env> [--limit n] [--offset n] [--all] [--full]   # the environment's deploy attempts, newest first, with their OUTCOME; 20 a page, the footer names the next --offset, --all reads every page
+pl rollback "<pipeline>" --until-stage <stage> --dry-run   # which build each stage from there on runs now (NOW, "tried #n" for a later attempt that did not succeed) and would go back to; reads only
 pl step logs "<pipeline>#<run>/<step>"         # the real error; --follow while running
 pl step output "<pipeline>#<run>/<step>"       # typed output; pl step files / pl step file
 pl binding status "<pipeline>"                 # reconcile result, problems, warnings
@@ -136,9 +133,6 @@ pl run critical-path "<pipeline>" [--since-version V | --from N --to M] [--step 
 
 Add `--json` for machine-readable output. A step shown as `excluded` wasn't part of that run (its
 `when` didn't match); `skipped` means it was skipped (handler or a missing input).
-`pl env list|history --json` leave out each record's input and output (they can be hundreds of KB);
-add `--full` when you need them, e.g. the image digests or source tree a deploy used. Reading
-history page by page, dedupe by `id`: a deploy that starts in between shifts later pages by one.
 
 A **matrix step** runs once per cell (one combination of its axes); `pl run get` lists the cells
 under it. A cell's address is the step with its values: `"<pipeline>#<run>/<step>[os=linux,arch=x64]"`.
@@ -201,7 +195,9 @@ gate, so don't wait on it to merge. A preview whose teardown keeps failing shows
   after the cut: confirm first. Plan with `--dry-run` (reads only): it shows each step's target and
   ACTION, `rerun` (the step again with the target build's recorded input) or `override` (the
   step's own rollback action), and refuses with the reason (a refused default target names other
-  builds for `--build`). `--yes` executes; `pl wait rollback "<pipeline>"` waits (0 done, 1 a step's
+  builds for `--build`). It reads run history alone: the default target is the newest older build
+  that was applied to the stage with its steps there succeeding; it never moves a stage forward.
+  `--yes` executes; `pl wait rollback "<pipeline>"` waits (0 done, 1 a step's
   rollback failed: the cut stays blocked, `pl rollback --continue` resumes). Never unblock a cut
   someone else set without asking.
   Every step after the cut is rolled back. When a rerun would do the wrong thing (a publish step
