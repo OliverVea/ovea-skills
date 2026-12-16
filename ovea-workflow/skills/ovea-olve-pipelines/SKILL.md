@@ -195,6 +195,22 @@ gate, so don't wait on it to merge. A preview whose teardown keeps failing shows
 - **A step waiting for external input** (`pl input list`): never answer or decline it yourself
   (`pl input answer|decline`) unless the user tells you the answer for that step; report the
   address and what it asks.
+- **Roll back** (`/docs/rollback.md`): `pl rollback "<pipeline>" --until-stage <stage> [--build <run>]`
+  puts older builds back into that stage and every later one, without rebuilding, and blocks
+  promotion into the stage until `pl unblock "<pipeline>"`. A prod-affecting action when prod is
+  after the cut: confirm first. Plan with `--dry-run` (reads only): it shows each step's target and
+  ACTION, `rerun` (the step again with the target build's recorded input) or `override` (the
+  step's own rollback action), and refuses with the reason (a refused default target names other
+  builds for `--build`). `--yes` executes; `pl wait rollback "<pipeline>"` waits (0 done, 1 a step's
+  rollback failed: the cut stays blocked, `pl rollback --continue` resumes). Never unblock a cut
+  someone else set without asking.
+  Every step after the cut is rolled back. When a rerun would do the wrong thing (a publish step
+  would publish a new version), give the step its own action in `.pipelines/`:
+  `implement(step, handler, { rollback: async (input, { target, current }, ctx) => … })` gets the
+  target's recorded input and both builds' recorded outputs, returns the step's output (or nothing
+  for the target's), and refuses by throwing. In a rollback run `ctx.run` is the rollback run, not
+  the target (`target.run`, `target.version`). `imageBuild` ships one (no rebuild). Needs SDK
+  2.0.0-beta.66 or later; test it with `testHandler(step, input, { rollback })`.
 - **Block a step** (`pl step block|unblock "<pipeline>/<step>"`, `pl step blocked "<pipeline>"`):
   holds every run that reaches it. Only while working on the pipeline or its target, or in an
   incident, and only when the user asks; unblock when done. Never use it as an approval step, and
