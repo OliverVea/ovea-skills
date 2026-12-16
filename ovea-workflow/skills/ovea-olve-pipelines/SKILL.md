@@ -209,8 +209,10 @@ gate, so don't wait on it to merge. A preview whose teardown keeps failing shows
   `implement(step, handler, { rollback: async (input, { target, current }, ctx) => … })` gets the
   target's recorded input and both builds' recorded outputs, returns the step's output (or nothing
   for the target's), and refuses by throwing. In a rollback run `ctx.run` is the rollback run, not
-  the target (`target.run`, `target.version`). `imageBuild` ships one (no rebuild). Needs SDK
-  2.0.0-beta.66 or later; test it with `testHandler(step, input, { rollback })`.
+  the target (`target.run`, `target.version`). Needs SDK 2.0.0-beta.66 or later (`imageBuild`
+  ships one, no rebuild, from 2.0.0-beta.67); test it with `testHandler(step, input, { rollback })`.
+  A block lifts only by `pl unblock`: a later rollback joins a running one or leaves an earlier
+  block where it is.
 - **Block a step** (`pl step block|unblock "<pipeline>/<step>"`, `pl step blocked "<pipeline>"`):
   holds every run that reaches it. Only while working on the pipeline or its target, or in an
   incident, and only when the user asks; unblock when done. Never use it as an approval step, and
