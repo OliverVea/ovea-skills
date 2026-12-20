@@ -101,6 +101,11 @@ The web UI is at each URL.
    unique in the pipeline except across the cases of one `select` (each beta target's stage can be
    `beta`); `displayName` is for people. `pl` and the UI show them (`Beta (beta)`); they need SDK
    2.0.0-beta.63 or later, and an instance older than stage names rejects the fields at reconcile.
+   A step can run in an image built earlier in the run: `image: fromInput("build")` with a
+   required `PushedImage` input (`steps.imageBuild({ …, push: true })`), pulled by digest; a private
+   registry needs `imagePull: { "<host>": { username, password: SECRET } }` on the pipeline (SDK
+   2.0.0-beta.75 or later). Don't keep a hand-pinned image or a manual "update the image" step for that.
+   `pl dev run <step> --docker` runs it in the image its input names; `--image <ref>` overrides.
    Steps have no `env` (removed in 2026-12: rollback reads run history alone); delete one where you
    find it. After pushing, `pl wait reconcile` the commit; a failed reconcile
    holds all runs of the pipeline until fixed, and shows in `pl binding status <pipeline>`.
@@ -126,6 +131,7 @@ pl run get "<pipeline>#<run>"                  # stages (named ones as `stage 5 
 pl rollback "<pipeline>" --until-stage <stage> --dry-run   # which build each stage from there on runs now (NOW, "tried #n" for a later attempt that did not succeed) and would go back to; reads only
 pl step logs "<pipeline>#<run>/<step>"         # the real error; --follow while running
 pl step output "<pipeline>#<run>/<step>"       # typed output; pl step files / pl step file
+pl step attempts "<pipeline>#<run>/<step>"     # each attempt: status, duration, the image it ran in
 pl binding status "<pipeline>"                 # reconcile result, problems, warnings
 pl attempts                                    # what's running across pipelines
 pl run critical-path "<pipeline>" [--since-version V | --from N --to M] [--step X]   # where the time goes
