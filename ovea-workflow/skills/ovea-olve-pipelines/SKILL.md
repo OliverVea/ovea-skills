@@ -63,8 +63,8 @@ The web UI is at each URL.
 4. **Wait with `pl wait`, never with hand-rolled poll loops.** It re-checks on the instance's live
    events, exits 0 (succeeded), 1 (failed or can no longer happen), 2 (usage error), 3 (a step
    waits for a person's input: tell the user, with the address it printed; callback and poll
-   inputs answer themselves and don't stop the wait), 4 (the run is held at a blocked step: tell the
-   user; wait again after an unblock) or 124 (`--timeout`), prints the result on stdout and progress on stderr. A superseded run is followed
+   inputs answer themselves and don't stop the wait), 4 (the run is held at a blocked step, or paused
+   and stopped at a stage barrier: tell the user; wait again after an unblock or unpause) or 124 (`--timeout`), prints the result on stdout and progress on stderr. A superseded run is followed
    to the run that superseded it (`--no-follow` to stop there). Run it as a background task and act on the exit
    code:
    ```sh
@@ -194,6 +194,12 @@ gate, so don't wait on it to merge. A preview whose teardown keeps failing shows
   (`--secret NAME=…`), never from the cluster: a step with secrets does real things, so confirm
   first. If `--from` is an unknown option, install the current `pl` (rule 1).
 - **Stop**: `pl step cancel …` / `pl run cancel …`.
+- **Pause a run** (`pl run pause|unpause "<pipeline>#<run>"`): holds one deploying run, where a
+  step block holds every run reaching a step. The stage it is deploying finishes (retries, and a
+  failure still fails it), but it starts no later stage until unpaused. Only unpause or being
+  superseded by a newer run lifts it: a paused run that fails keeps its pause, so a rerun resumes it
+  still paused. `pl run get`/`list` note `paused`. Pause only when the user asks (or in an incident
+  they are driving), and don't unpause a run someone else paused without asking.
 - **A step waiting for external input** (`pl input list`): never answer or decline it yourself
   (`pl input answer|decline`) unless the user tells you the answer for that step; report the
   address and what it asks.
