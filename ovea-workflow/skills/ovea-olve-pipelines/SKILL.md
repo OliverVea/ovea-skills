@@ -229,7 +229,7 @@ gate, so don't wait on it to merge. A preview whose teardown keeps failing shows
   whether a run goes on: tests, visual regression.) Never add a manual promotion or approval step
   to a pipeline: pushes flow on their own.
 - **Disabled pipelines** (status `Disabled` in `pl pipeline list` / `pl pipeline health`): no new
-  runs start. Pushes, poll and webhook triggers are skipped and never replayed; `pl trigger`,
+  runs start. Pushes and webhook triggers are skipped and never replayed; `pl trigger`,
   `pl run rerun`, `pl step rerun` and `pl run continue` are refused with the reason. Runs in progress
   finish; reconcile and pull request CI carry on. `pl pipeline disable "<pipeline>" --reason "<why>"
   [--until 30d|<date>]` (the reason is required; `--until` enables it by itself),
