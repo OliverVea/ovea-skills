@@ -51,7 +51,8 @@ The web UI is at each URL.
    prefix and `--device` so the link lands in the session:
    `! pl login --device --api-url https://pipelines-private.ovea.pro` and
    `! pl login --device --profile beta --api-url https://pipelines-beta.ovea.pro`.
-   A profile that logged in before remembers its instance and flow: `! pl login --profile beta`.
+   A profile that logged in before remembers its instance (`! pl login --profile beta`); only an instance
+   on its own bundled Dex also remembers the flow, so on the central Dex pass `--device` again.
    Tokens refresh themselves; expect to ask again only when a refresh fails.
    An instance on the central Dex (`https://auth.ovea.pro/dex`) signs in through the shared Olve session
    (`olve`, installed beside `pl`): `pl login` records it and, when the session doesn't cover it yet,
