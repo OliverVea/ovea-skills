@@ -107,8 +107,7 @@ The web UI is at each URL.
    registry needs `imagePull: { "<host>": { username, password: SECRET } }` on the pipeline (SDK
    2.0.0-beta.75 or later). Don't keep a hand-pinned image or a manual "update the image" step for that.
    `pl dev run <step> --docker` runs it in the image its input names; `--image <ref>` overrides.
-   Steps have no `env` (removed in 2026-12: rollback reads run history alone); delete one where you
-   find it. After pushing, `pl wait reconcile` the commit; a failed reconcile
+   Steps have no `env`; delete one where you find it. After pushing, `pl wait reconcile` the commit; a failed reconcile
    holds all runs of the pipeline until fixed, and shows in `pl binding status <pipeline>`.
    Reconcile checks the pipeline with the server code the instance is running, so a pipeline can't
    use an SDK feature that needs a newer server than the instance has. For Olve.Pipelines itself:
@@ -129,8 +128,8 @@ The web UI is at each URL.
 pl pipeline list                               # health (Disabled: why, by whom, until when), last run, active version, blocked steps
 pl run list "<pipeline>"                       # newest first
 pl run get "<pipeline>#<run>"                  # stages (named ones as `stage 5 · Beta (beta)`), each step's status and reason
-pl rollback "<pipeline>" --until-stage <stage>            # the builds a rollback could go back to; reads only
-pl rollback "<pipeline>" --until-stage <stage> --build <run> --dry-run   # what each step from there on runs now (NOW, "tried #n" for a later attempt that did not succeed) and whether it goes back; reads only
+pl rollback "<pipeline>" --until-stage <stage>            # the builds a rollback could deploy there; reads only
+pl rollback "<pipeline>" --until-stage <stage> --build <run> --dry-run   # what each step from the stage on does (reused, runs again, its rollback action, first run; which publish) and the builds it pauses; reads only
 pl step logs "<pipeline>#<run>/<step>"         # the real error; --follow while running
 pl step output "<pipeline>#<run>/<step>"       # typed output; pl step files / pl step file
 pl step attempts "<pipeline>#<run>/<step>"     # each attempt: status, duration, the image it ran in
@@ -204,30 +203,30 @@ gate, so don't wait on it to merge. A preview whose teardown keeps failing shows
   (`pl input answer|decline`) unless the user tells you the answer for that step; report the
   address and what it asks.
 - **Roll back** (`/docs/rollback.md`): `pl rollback "<pipeline>" --until-stage <stage> --build <run>`
-  puts one older build back into that stage and every later one, without rebuilding, and blocks
-  the cut stage's steps until `pl step unblock "<pipeline>/<step>"` (it prints one per step). A
-  prod-affecting action when prod is after the cut: confirm first. Without `--build` it lists the
-  builds to pick from (same pipeline version, one per commit) and changes nothing; `--yes` needs
-  `--build`. A step goes back only when the build is older than the newest build that started
-  deploying there; every other step stays. Plan with `--dry-run` (reads only): it shows each
-  step's ACTION, `rerun` (the step again with the target build's recorded input) or `override`
-  (the step's own rollback action), and refuses with the reason, naming the step (e.g. a build that
-  never ran prod can't put prod back). It reads run history alone.
-  `--yes` executes. Other runs past the cut end Cancelled: their waiting steps there are cancelled,
-  running ones finish and the rollback waits for them. While one rollback runs, another is refused
-  (409: wait with `pl wait rollback "<pipeline>"` and plan again). `pl wait rollback` exits 0 when
-  done, 1 when a step's rollback failed: the cut stays blocked, and running the same command again
-  (it prints it) finishes the rest. Never unblock a cut someone else set without asking, and
-  unblock only after the rollback run finished (a run released during it is cancelled at the cut).
-  Every step after the cut that runs a newer build is rolled back. When a rerun would do the wrong
-  thing (a publish step would publish a new version), give the step its own action in `.pipelines/`:
+  deploys an older build again from that stage on, as a new run ("rollback of #N") that reuses
+  the build's outputs before the stage, with its input and code and today's config. It also blocks
+  the stage's steps (kept whatever the outcome; lift with `pl step unblock "<pipeline>/<step>"`,
+  printed per step) and pauses every running build that reached the stage or a later one (`pl run
+  unpause "<pipeline>#<run>"`, printed per run). A prod-affecting action when prod is at or after
+  the stage: confirm first. Without `--build` it lists the builds to pick from and changes
+  nothing. A build qualifies when it finished on the active pipeline version, isn't itself a
+  rollback run, its input includes the stage, and every step before the stage succeeded or was
+  skipped (outputs still stored); otherwise it refuses with the reason. `--dry-run` (reads only)
+  shows what each step does: its output is reused (before the stage), it runs again, it runs its
+  rollback action (its own action, when the build ran it successfully) or it runs for the first
+  time, and whether it publishes. `--yes` executes. One rollback per pipeline at a time (409: wait with
+  `pl wait rollback "<pipeline>"`, 0 rolled back, 1 a step failed). A failed step ends the rollback
+  run (the block stays); it is never rerun or continued: roll back again. Never unblock a stage or
+  unpause a run someone else held without asking; unblock when the user says the rollback is done.
+  A paused build's queued attempts at the stage run before the rollback's, so it deploys last.
+  When running a step again would do the wrong thing (a publish step would publish a new
+  version), give the step its own action in `.pipelines/`:
   `implement(step, handler, { rollback: async (input, { target, current }, ctx) => … })` gets the
-  target's recorded input and both builds' recorded outputs, returns the step's output (or nothing
-  for the target's), and refuses by throwing. In a rollback run `ctx.run` is the rollback run, not
-  the target (`target.run`, `target.version`). Needs SDK 2.0.0-beta.66 or later (`imageBuild`
-  ships one, no rebuild, from 2.0.0-beta.67); test it with `testHandler(step, input, { rollback })`.
-  The blocks are ordinary step blocks and only add up: a later rollback leaves an earlier one's
-  blocks where they are.
+  step's input (built from the target's outputs) and both builds' recorded outputs, returns the
+  step's output (or nothing for the target's), and refuses by throwing. In a rollback run `ctx.run`
+  is the rollback run, not the target (`target.run`, `target.version`). Needs SDK 2.0.0-beta.66 or
+  later (`imageBuild` ships one, no rebuild, from 2.0.0-beta.67); test it with
+  `testHandler(step, input, { rollback })`.
 - **Block a step** (`pl step block|unblock "<pipeline>/<step>"`, `pl step blocked "<pipeline>"`):
   holds every run that reaches it. Only while working on the pipeline or its target, or in an
   incident, and only when the user asks; unblock when done. Never use it as an approval step, and
